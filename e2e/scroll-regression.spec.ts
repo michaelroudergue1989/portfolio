@@ -90,7 +90,17 @@ for (const mode of ['ratón', 'ratón con pulsación', 'toque'] as const) {
       });
     };
 
-    test('no desplaza la página ni cambia la URL en ninguna sección', async ({ page }) => {
+    test('no desplaza la página ni cambia la URL en ninguna sección', async ({
+      page,
+      browserName,
+    }) => {
+      // 12 clics con sus mediciones: en WebKit local, con ratón, se observaron de 9 a 32 s frente a un
+      // límite de 30 s. La lentitud es anterior a los últimos cambios y su causa no está demostrada.
+      // El límite se triplica (90 s) solo en ese caso; autorizado por el propietario.
+      test.slow(
+        browserName === 'webkit' && mode !== 'toque',
+        'WebKit con ratón: duración variable',
+      );
       await open(page);
       for (const [name, selector] of CONTENT) {
         await test.step(name, async () => {

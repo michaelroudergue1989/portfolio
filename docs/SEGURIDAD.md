@@ -139,6 +139,11 @@ Se ejecuta en GitHub con cada push. Última ejecución registrada: `a80cd2a` (20
 - La alcanzabilidad de los enlaces externos (LinkedIn/GitHub) no se prueba (dependen de terceros y
   bloquean automatización); solo se valida su estructura.
 
+**Observación pendiente (2026-11-27):** Chrome muestra en consola «Error with Permissions-Policy header: Unrecognized
+feature: 'browsing-topics'» (visto por el propietario en producción y en las trazas del CI con Chromium). El navegador no
+reconoce esa directiva de `vercel.json`; no se ha demostrado ninguna vulnerabilidad ni defecto funcional. Las cabeceras
+no se modificaron.
+
 ## 9. Verificaciones pendientes en producción (tras autorización de despliegue)
 
 1. `curl -sI https://<dominio>/` (o equivalente): comparar **cada** cabecera con `vercel.json` y confirmar

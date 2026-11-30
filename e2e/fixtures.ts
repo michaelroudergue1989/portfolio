@@ -113,6 +113,30 @@ export function topOf(page: Page, id: string): Promise<number> {
   );
 }
 
+/** Dos fotogramas: cualquier ajuste programado con requestAnimationFrame ya se habrá ejecutado. */
+export function nextFrames(page: Page): Promise<void> {
+  return page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            resolve();
+          });
+        });
+      }),
+  );
+}
+
+/**
+ * Espera a que la aplicación esté renderizada y con sus fuentes. `goto` puede resolver antes de que
+ * React monte (observado en WebKit). `#contact` es la última sección y cabecera, contenido y pie se
+ * montan en el mismo renderizado.
+ */
+export async function waitForApp(page: Page): Promise<void> {
+  await page.locator('#contact').waitFor();
+  await page.evaluate(() => document.fonts.ready);
+}
+
 /** Espera a que el desplazamiento llegue a la sección. */
 export async function expectScrolledTo(page: Page, id: string): Promise<void> {
   await expect(async () => {

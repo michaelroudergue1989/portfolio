@@ -1,4 +1,13 @@
-import { DESKTOP, expect, expectScrolledTo, HEADER_HEIGHT, NAV_ITEMS, test } from './fixtures';
+import {
+  DESKTOP,
+  expect,
+  expectScrolledTo,
+  HEADER_HEIGHT,
+  NAV_ITEMS,
+  nextFrames,
+  test,
+  waitForApp,
+} from './fixtures';
 
 test.describe('navegación por anclas (escritorio)', () => {
   test.use({ viewport: DESKTOP });
@@ -58,6 +67,7 @@ test.describe('navegación por anclas (escritorio)', () => {
     page,
   }) => {
     await page.goto('/');
+    await waitForApp(page);
     const broken = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')]
         .map((a) => a.getAttribute('href') ?? '')
@@ -114,6 +124,8 @@ test.describe('teclado (escritorio)', () => {
     const stops: { name: string; outline: string; obscured: boolean }[] = [];
     for (let i = 0; i < 80; i += 1) {
       await page.keyboard.press('Tab');
+      // El hook de foco ajusta el desplazamiento en el fotograma siguiente.
+      await nextFrames(page);
       const info = await page.evaluate((headerBottom) => {
         const el = document.activeElement;
         if (!el || el === document.body) return null;
@@ -148,6 +160,8 @@ test.describe('teclado (escritorio)', () => {
     const obscured: string[] = [];
     for (let i = 0; i < 40; i += 1) {
       await page.keyboard.press('Shift+Tab');
+      // El hook de foco ajusta el desplazamiento en el fotograma siguiente.
+      await nextFrames(page);
       const info = await page.evaluate((headerBottom) => {
         const el = document.activeElement;
         if (!el || el === document.body || el.closest('header')) return null;

@@ -1,4 +1,4 @@
-import { DESKTOP, expect, test } from './fixtures';
+import { DESKTOP, expect, test, waitForApp } from './fixtures';
 
 const LINKEDIN = 'https://www.linkedin.com/in/michael-roudergue-a69035150';
 const GITHUB = 'https://github.com/michaelroudergue1989';
@@ -10,6 +10,7 @@ test.describe('enlaces', () => {
     page,
   }) => {
     await page.goto('/');
+    await waitForApp(page);
     for (const [href, minimum] of [
       [LINKEDIN, 3],
       [GITHUB, 3],
@@ -29,6 +30,7 @@ test.describe('enlaces', () => {
     page,
   }) => {
     await page.goto('/');
+    await waitForApp(page);
     const report = await page.evaluate(() => {
       const anchors = [...document.querySelectorAll<HTMLAnchorElement>('a[href]')];
       const hrefs = anchors.map((a) => a.getAttribute('href') ?? '');

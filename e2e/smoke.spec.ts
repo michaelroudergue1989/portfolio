@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { IS_REMOTE, SITE_ORIGIN } from './environment';
-import { DESKTOP, expect, SECTION_IDS, test } from './fixtures';
+import { DESKTOP, expect, SECTION_IDS, test, waitForApp } from './fixtures';
 
 const vercel = JSON.parse(readFileSync('vercel.json', 'utf8')) as {
   headers: { source: string; headers: { key: string; value: string }[] }[];
@@ -24,7 +24,7 @@ test.describe('carga inicial', () => {
     page,
   }) => {
     await page.goto('/');
-    await page.evaluate(() => document.fonts.ready);
+    await waitForApp(page);
     const result = await page.evaluate(() => ({
       inter: document.fonts.check('16px "Inter Variable"'),
       mono: document.fonts.check('16px "JetBrains Mono Variable"'),
@@ -39,6 +39,7 @@ test.describe('carga inicial', () => {
     for (const width of [320, 360, 375, 720, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/');
+      await waitForApp(page); // una página vacía nunca desborda
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
       );

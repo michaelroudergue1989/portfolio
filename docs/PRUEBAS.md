@@ -152,16 +152,62 @@ navegadores móviles con barras dinámicas no se han comprobado en un teléfono.
   aplicación.
 - **Regresión:** contra la versión anterior con desplazamiento suave falla 15 de 15; aislando solo la comprobación de
   posiciones, también 15 de 15 (3 a 53 posiciones distintas). Con la versión actual, 180 de 180 en los tres motores y
-  siempre una sola posición. Medido en Windows; Linux lo confirma el CI posterior a este cambio.
+  siempre una sola posición. **Confirmado en Linux** (ejecución 46014680530): esa prueba pasó en los tres motores.
 
 **Riesgo residual aceptado por el propietario (2026-11-27), no resuelto:** en producción, con WebKit automatizado, un
 toque en «Experiencia» de la barra inferior abrió el destino en una pestaña nueva y la original no se movió. Una sola
 ocurrencia; después, la prueba original pasó 60 de 60 y 40 toques más navegaron en la misma pestaña. **Sin causa
 demostrada.**
 
-**Hallazgos pendientes:** fallo esporádico de Firefox con Shift+Tab; conexiones rechazadas del servidor local;
-desbordamiento con fuente base de 32 px; foco por programa tras usar un puntero; foco al girar o redimensionar; sin
-pruebas en dispositivos físicos, Safari real ni lectores de pantalla reales.
+**Hallazgos pendientes, sin causa determinada:** toque de WebKit con pestaña nueva (arriba); conexiones rechazadas del
+servidor local; un `page.goto` que agotó los 30 s en WebKit (una vez en 200 repeticiones locales); y el incidente de
+Firefox de la Fase A (probablemente explicado, no demostrado). **Pendientes de producto o verificación:** desbordamiento
+con fuente base de 32 px; foco por programa tras usar un puntero; foco al girar o redimensionar; sin pruebas en
+dispositivos físicos, Safari real ni lectores de pantalla reales.
+
+### Sincronización de las pruebas E2E (2026-11-27)
+
+En todos los casos la aplicación se comportaba bien y no se modificó; las aserciones tampoco.
+
+**Defectos demostrados**
+
+| Prueba                                                | Evidencia                                                                                                                                         | Corrección                                    |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `motion.spec.ts`, desplazamiento inmediato            | Falló en CI (46000281626); lectura antes del evento `scroll`                                                                                      | Esperar a recibirlo                           |
+| `navigation.spec.ts`, Shift+Tab (y Tab, mismo patrón) | Falló en CI (46014680530, Firefox: 651, 17 y 1). El foco se medía 4 ms tras la tecla, antes del fotograma en que `useFocusNotObscured` lo destapa | Dos fotogramas tras cada tecla (`nextFrames`) |
+| `smoke.spec.ts`, desbordamiento desde 320 px          | 8 de 700 mediciones sobre la página aún sin renderizar: pasaba sin comprobar nada                                                                 | Esperar la aplicación (`waitForApp`)          |
+
+- Foco, en Firefox: leyendo justo tras la tecla, 16 de 40 recorridos veían el enlace bajo la cabecera; tras dos
+  fotogramas, 0 de 40. Corregidas, 120 de 120; sin el hook, Shift+Tab en Firefox falla 3 de 3.
+- Renderizado: en WebKit, 18 de 240 cargas no estaban montadas cuando `goto` resolvió (0 de 240 en Chromium y en
+  Firefox).
+- Desbordamiento: con la aplicación alterada para desbordar y renderizar 800 ms tarde (copia externa), la prueba anterior
+  pasaba 9 de 9 y la corregida falla 9 de 9. Sin el retraso, ambas lo detectan. Contra la aplicación real, 700 de 700
+  mediciones con las 11 secciones renderizadas.
+
+**Correcciones preventivas (riesgo potencial, sin defecto demostrado):** `smoke.spec.ts` (fuentes y desbordamiento),
+`navigation.spec.ts` (enlaces internos) y dos de `links.spec.ts` esperan ahora la aplicación. Las cinco pruebas, 225 de
+225 en los tres motores.
+
+**Riesgos potenciales no tratados:** lectura de estilos en `motion.spec.ts`, preparación de `a11y.spec.ts` y esperas
+fijas ya existentes. La revisión fue estática, con mediciones dirigidas; no es una auditoría completa.
+
+### Límite de tiempo de una prueba larga en WebKit (2026-11-27)
+
+- Con las correcciones de sincronización ya aplicadas, dos ejecuciones completas locales terminaron con 650, 17 y 2, y
+  con 651, 17 y 1: en WebKit, `scroll-regression.spec.ts` «no desplaza la página ni cambia la URL en ninguna sección»
+  (ratón y ratón con pulsación) agotó los 30 s. Ninguna aserción falló.
+- La prueba hace 12 clics con sus mediciones. En WebKit local tardó entre 9 y 32 s según la ejecución; en ejecuciones
+  aprobadas anteriores a esos cambios ya tardaba 24-28 s; en GitHub Actions, unos 9 s.
+- **La causa de esa variación no está demostrada.**
+- Con autorización del propietario, `test.slow()` triplica el límite (90 s) solo en WebKit y en los dos modos con ratón.
+  El límite global, las aserciones y el número de pruebas no cambian.
+
+**Ejecución no válida (2026-11-27 a 2026-11-30).** La primera suite con el límite ampliado dio 648 pasan, 17
+omitidas y 4 fallan (WebKit, `navigation.spec.ts`), pero Windows entró en suspensión a los nueve minutos y no se reanudó
+hasta unas 64 horas después. Tres de esas pruebas estaban en curso al suspenderse (relación demostrada). La cuarta
+empezó 18 s después de reanudar: la relación es probable, no demostrada. No cuenta como validación. Las ejecuciones
+locales largas se hacen desde entonces con una petición temporal a Windows para no suspender.
 
 ### Publicación de la Fase B (2026-11-26)
 
@@ -190,7 +236,7 @@ pruebas en dispositivos físicos, Safari real ni lectores de pantalla reales.
 - Vercel: **success** (despliegue completado para `ed97d9e`).
 - Regresión en producción, sin reintentos: **312 aprobadas, 9 omitidas, 0 fallidas**.
 
-### Incidente en Firefox: foco bajo la cabecera (sin causa determinada)
+### Incidente en Firefox: foco bajo la cabecera (causa de aquella ejecución no demostrada)
 
 - Ocurrió **una vez**, durante una suite E2E completa previa a la publicación de la Fase A (2026-11-26): 311 pasaron,
   **1 falló** y 9 se omitieron.
@@ -202,6 +248,9 @@ pruebas en dispositivos físicos, Safari real ni lectores de pantalla reales.
 - Las comprobaciones posteriores fueron satisfactorias (GitHub Actions y la regresión en producción).
 - El propietario **aceptó el riesgo residual** para publicar la corrección funcional. Si reaparece, se conserva la
   evidencia y se informa; no se reintenta.
+- **Actualización (2026-11-27):** la misma prueba y el mismo elemento fallaron en el CI y allí se identificó la causa
+  (lectura prematura del foco; ver «Sincronización de las pruebas E2E»). **Probablemente** fue también la de este
+  incidente, pero no está demostrado: no hay evidencia suficiente de aquella ejecución.
 
 ### Fase A: salto de scroll al hacer clic (2026-11-25)
 

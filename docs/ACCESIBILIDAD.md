@@ -82,11 +82,13 @@ revisión humana · **I** = incompleto (hallazgo abierto) · **N** = no verifica
 | 4.1.2 Nombre, función, valor                   | A      | axe + pruebas (`aria-pressed`, `aria-expanded`, `aria-current`)                                                                                                                                                                                                                                                                                                                                                                                            |
 | 4.1.3 Mensajes de estado                       | N      | No hay mensajes de estado; no se evaluó el anuncio de cambios de tema/idioma con lectores de pantalla                                                                                                                                                                                                                                                                                                                                                      |
 
-### Incidente en Firefox (2.4.11), causa sin determinar
+### Incidente en Firefox (2.4.11), causa probable identificada
 
 Una ejecución de la suite midió «Contactar por LinkedIn» bajo la cabecera al recorrer hacia atrás con Shift+Tab. No se
 reprodujo de forma sistemática, no se determinó la causa ni está demostrado que sea independiente de la corrección de la
 Fase A. Las comprobaciones posteriores pasaron y el riesgo residual fue aceptado (detalle en `docs/PRUEBAS.md`).
+El 2026-11-27 se repitió en el CI: la prueba medía antes del fotograma en que se destapa el foco, y la aplicación lo
+destapa. Es probable que la primera vez ocurriera lo mismo; no está demostrado.
 
 ### Fase B: Hero móvil y menú
 
@@ -129,7 +131,7 @@ aparecer. Es emulación, no un dispositivo físico.
 
 ### Pendientes conocidos (sin corregir)
 
-- Fallo esporádico de Firefox de la Fase A, sin causa determinada.
+- Incidente de Firefox de la Fase A: causa probable identificada, no demostrada para aquella ejecución.
 - Desbordamiento horizontal con fuente base de 32 px (anterior a la Fase C).
 - Foco por programa después de usar un puntero.
 - Comportamiento del foco al cambiar de tamaño u orientación.
